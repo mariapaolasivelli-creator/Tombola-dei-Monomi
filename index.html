@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tombola dei Monomi - 90 Operazioni</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #f59e0b;
+      --success: #10b981;
+      --danger: #ef4444;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 12px;
+      --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 16px 24px;
+      box-shadow: var(--shadow);
+    }
+    .header-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      letter-spacing: 0.2px;
+    }
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      opacity: 0.9;
+    }
+
+    .board-code-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 8px 12px;
+      border-radius: 10px;
+    }
+    .board-code-bar input {
+      width: 130px;
+      padding: 6px 10px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      font-size: 0.95rem;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #1e293b; }
+    .btn-accent:hover { background: #d97706; color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-light { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-light:hover { background: #f1f5f9; }
+
+    nav.tabs {
+      max-width: 1320px;
+      margin: 16px auto 0;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px 10px 0 0;
+      font-weight: 600;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    main {
+      max-width: 1320px;
+      margin: 0 auto 40px;
+      padding: 0 24px;
+    }
+    .panel {
+      display: none;
+      background: var(--surface);
+      border-radius: 0 12px 12px 12px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+    .panel.active { display: block; }
+
+    /* TOMBOLONE */
+    .draw-banner {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+      background: #eff6ff;
+      border: 2px solid #bfdbfe;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 18px;
+    }
+    .last-draw-label {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .last-draw-op {
+      font-size: 1.9rem;
+      font-weight: 800;
+      margin: 4px 0;
+      color: #0f172a;
+    }
+    .last-draw-res {
+      font-size: 1.05rem;
+      color: var(--muted);
+    }
+    .last-draw-res strong { color: var(--success); }
+    .draw-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .stats-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .stats-row span strong { color: var(--text); }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+    }
+    @media (max-width: 960px) {
+      .board-grid { grid-template-columns: repeat(5, 1fr); }
+      .draw-banner { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .board-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+    .board-cell {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-align: center;
+      background: #f8fafc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      min-height: 62px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+    .board-cell .cell-num {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .board-cell .cell-op {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+    .board-cell .cell-res {
+      font-size: 0.72rem;
+      color: #475569;
+      display: none;
+    }
+    .board-grid.show-answers .board-cell .cell-res {
+      display: block;
+    }
+    .board-cell.drawn {
+      background: #dbeafe;
+      border-color: var(--primary);
+      color: #1e3a8a;
+    }
+    .board-cell.current {
+      background: var(--accent);
+      border-color: #b45309;
+      color: #0f172a;
+      transform: scale(1.03);
+      box-shadow: 0 3px 10px rgba(245, 158, 11, 0.45);
+    }
+
+    /* TESSERE */
+    .cards-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .cards-toolbar select, .cards-toolbar input {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+    }
+    .card-box {
+      border: 2px solid #1e3a8a;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #fff;
+      margin-bottom: 16px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .card-header {
+      background: #1e3a8a;
+      color: #fff;
+      padding: 6px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 1px;
+      background: #cbd5e1;
+    }
+    .card-cell {
+      background: #fff;
+      padding: 12px 6px;
+      text-align: center;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      min-height: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.12s ease;
+    }
+    .card-cell:hover { background: #f1f5f9; }
+    .card-cell.marked {
+      background: #fef3c7;
+      color: #92400e;
+      box-shadow: inset 0 0 0 2px #f59e0b;
+    }
+    .card-cell.verified-hit {
+      background: #d1fae5;
+      color: #065f46;
+      box-shadow: inset 0 0 0 2px #10b981;
+    }
+    .card-cell.verified-miss {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .all-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 820px) {
+      .all-cards-grid { grid-template-columns: 1fr; }
+    }
+
+    .verify-result {
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+    }
+    .verify-result.win {
+      background: #d1fae5;
+      border-color: #10b981;
+      color: #065f46;
+    }
+
+    .history-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 14px;
+    }
+    .history-pill {
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    sup { font-size: 0.7em; }
+
+    /* STAMPA A4 */
+    @media print {
+      body { background: #fff; }
+      header, nav.tabs, .no-print { display: none !important; }
+      main { margin: 0; padding: 0; max-width: 100%; }
+      .panel { display: none !important; border: none; box-shadow: none; padding: 0; }
+      #panel-print { display: block !important; }
+      .all-cards-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+      .card-cell {
+        padding: 8px 4px;
+        min-height: 40px;
+        font-size: 0.9rem;
+      }
+      .card-header {
+        background: #1e3a8a !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Tombola dei Monomi (90 Operazioni)</h1>
+        <p>Addizione, sottrazione, moltiplicazione e divisione • 50 tessere uniche per tabellone</p>
+      </div>
+      <div class="board-code-bar">
+        <label for="boardCodeInput" style="font-size:0.85rem;font-weight:700;">Codice Tabellone:</label>
+        <input type="text" id="boardCodeInput" placeholder="es. MON-4829" maxlength="12" />
+        <button class="btn-accent" onclick="loadBoardFromInput()">Carica</button>
+        <button class="btn-light" onclick="generateNewRandomCode()">Nuovo Codice</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs no-print">
+    <button class="tab-btn active" data-tab="tombolone" onclick="switchTab('tombolone')">Tombolone (90)</button>
+    <button class="tab-btn" data-tab="single" onclick="switchTab('single')">Gioca su una Tessera</button>
+    <button class="tab-btn" data-tab="verify" onclick="switchTab('verify')">Verifica Tessera</button>
+    <button class="tab-btn" data-tab="print" onclick="switchTab('print')">Tutte le 50 Tessere (Stampa)</button>
+  </nav>
+
+  <main>
+    <!-- PANNELLO 1: TOMBOLONE -->
+    <section id="panel-tombolone" class="panel active">
+      <div class="draw-banner">
+        <div>
+          <div class="last-draw-label" id="lastDrawLabel">Pronto per iniziare</div>
+          <div class="last-draw-op" id="lastDrawOp">Premi "Estrai Operazione"</div>
+          <div class="last-draw-res" id="lastDrawRes">Codice attivo: <strong id="activeCodeBadge"></strong></div>
+        </div>
+        <div class="draw-actions">
+          <button class="btn-primary" onclick="drawNext()">🎲 Estrai Operazione</button>
+          <button class="btn-light" id="toggleAnsBtn" onclick="toggleAnswers()">Mostra Risultati</button>
+          <button class="btn-danger" onclick="resetDraws()">Azzera Estrazioni</button>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <span>Estratte: <strong id="drawnCount">0</strong> / 90</span>
+        <span>Rimanenti: <strong id="remainingCount">90</strong></span>
+        <span>Suggerimento: puoi anche cliccare su una singola casella del tabellone per estrarla/annullarla manualmente.</span>
+      </div>
+
+      <div id="boardGrid" class="board-grid"></div>
+
+      <div style="margin-top:16px;">
+        <div style="font-size:0.85rem;font-weight:700;color:var(--muted);">Ultime estrazioni:</div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- PANNELLO 2: GIOCA SU UNA TESSERA -->
+    <section id="panel-single" class="panel">
+      <div class="cards-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label for="singleCardSelect"><strong>Seleziona Tessera (1–50):</strong></label>
+          <select id="singleCardSelect" onchange="renderSingleCard()"></select>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-light" onclick="clearSingleMarks()">Pulisci Segni</button>
+          <button class="btn-primary" onclick="checkSingleCardStatus()">Controlla la mia Tessera</button>
+        </div>
+      </div>
+      <div id="singleCardStatus" class="verify-result" style="display:none;"></div>
+      <div id="singleCardContainer" style="max-width:680px;margin:0 auto;"></div>
+    </section>
+
+    <!-- PANNELLO 3: VERIFICA TESSERA -->
+    <section id="panel-verify" class="panel">
+      <div class="cards-toolbar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label for="verifyCardInput"><strong>Numero Tessera da verificare (1–50):</strong></label>
+          <input type="number" id="verifyCardInput" min="1" max="50" value="1" style="width:80px;" />
+          <button class="btn-success" onclick="verifyCard()">Verifica con il Tombolone</button>
+        </div>
+      </div>
+      <div id="verifyResultBox" class="verify-result">Inserisci un numero da 1 a 50 e premi "Verifica con il Tombolone".</div>
+      <div id="verifyCardContainer" style="max-width:680px;margin:0 auto;"></div>
+    </section>
+
+    <!-- PANNELLO 4: TUTTE LE 50 TESSERE (STAMPA) -->
+    <section id="panel-print" class="panel">
+      <div class="cards-toolbar no-print">
+        <div>
+          <strong>Tutte le 50 Tessere</strong> — Codice tabellone: <strong id="printCodeBadge"></strong>
+        </div>
+        <button class="btn-primary" onclick="window.print()">🖨️ Stampa 50 Tessere (A4)</button>
+      </div>
+      <div id="allCardsGrid" class="all-cards-grid"></div>
+    </section>
+  </main>
+
+  <script>
+    // Generatore pseudocasuale deterministico (Mulberry32) basato sul codice tabellone
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function createRNG(seedStr) {
+      let a = hashString(seedStr);
+      return function() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffle(arr, rng) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // Formattazione HTML dei monomi
+    function fmtExp(letter, exp) {
+      if (exp === 0) return "";
+      if (exp === 1) return letter;
+      return `${letter}<sup>${exp}</sup>`;
+    }
+
+    function formatMonomial(coeff, exps) {
+      if (coeff === 0) return "0";
+      const vars = Object.keys(exps).sort().map(k => fmtExp(k, exps[k])).join("");
+      if (!vars) return String(coeff);
+      if (coeff === 1) return vars;
+      if (coeff === -1) return `-${vars}`;
+      return `${coeff}${vars}`;
+    }
+
+    function wrapNeg(coeff, exps) {
+      const m = formatMonomial(coeff, exps);
+      return coeff < 0 ? `(${m})` : m;
+    }
+
+    // Genera un pool garantito di 90 operazioni con 90 RISULTATI UNICI
+    function generate90Operations(rng) {
+      const ops = [];
+      const usedResults = new Set();
+
+      const pick = (arr) => arr[Math.floor(rng() * arr.length)];
+      const randNonZero = (min, max) => {
+        let v = 0;
+        while (v === 0) v = Math.floor(rng() * (max - min + 1)) + min;
+        return v;
+      };
+
+      const varSets = [
+        ["x"], ["y"], ["a"], ["b"],
+        ["x", "y"], ["a", "b"], ["x", "a"]
+      ];
+
+      function tryAdd(opType, exprHtml, resHtml) {
+        if (usedResults.has(resHtml)) return false;
+        usedResults.add(resHtml);
+        ops.push({ type: opType, expr: exprHtml, res: resHtml });
+        return true;
+      }
+
+      // Obiettivo: ~23 addizioni, ~23 sottrazioni, ~22 moltiplicazioni, ~22 divisioni = 90
+      let guard = 0;
+      while (ops.filter(o => o.type === "+").length < 23 && guard < 10000) {
+        guard++;
+        const vs = pick(varSets);
+        const exps = {};
+        vs.forEach(v => exps[v] = Math.floor(rng() * 3) + 1);
+        const c1 = randNonZero(-12, 12);
+        const c2 = randNonZero(-12, 12);
+        const sum = c1 + c2;
+        if (sum === 0) continue;
+        const expr = `${formatMonomial(c1, exps)} + ${wrapNeg(c2, exps)}`;
+        const res = formatMonomial(sum, exps);
+        tryAdd("+", expr, res);
+      }
+
+      guard = 0;
+      while (ops.filter(o => o.type === "-").length < 23 && guard < 10000) {
+        guard++;
+        const vs = pick(varSets);
+        const exps = {};
+        vs.forEach(v => exps[v] = Math.floor(rng() * 3) + 1);
+        const c1 = randNonZero(-12, 12);
+        const c2 = randNonZero(-12, 12);
+        const diff = c1 - c2;
+        if (diff === 0) continue;
+        const expr = `${formatMonomial(c1, exps)} − ${wrapNeg(c2, exps)}`;
+        const res = formatMonomial(diff, exps);
+        tryAdd("-", expr, res);
+      }
+
+      guard = 0;
+      while (ops.filter(o => o.type === "×").length < 22 && guard < 10000) {
+        guard++;
+        const vs = pick(varSets);
+        const e1 = {}, e2 = {}, er = {};
+        vs.forEach(v => {
+          const a = Math.floor(rng() * 3);
+          const b = Math.floor(rng() * 3);
+          e1[v] = a;
+          e2[v] = b;
+          er[v] = a + b;
+        });
+        if (Object.values(er).every(e => e === 0)) continue;
+        const c1 = randNonZero(-6, 6);
+        const c2 = randNonZero(-6, 6);
+        const prod = c1 * c2;
+        const expr = `${wrapNeg(c1, e1)} · ${wrapNeg(c2, e2)}`;
+        const res = formatMonomial(prod, er);
+        tryAdd("×", expr, res);
+      }
+
+      guard = 0;
+      while (ops.filter(o => o.type === "÷").length < 22 && guard < 10000) {
+        guard++;
+        const vs = pick(varSets);
+        const e2 = {}, er = {}, e1 = {};
+        vs.forEach(v => {
+          const r = Math.floor(rng() * 3);
+          const b = Math.floor(rng() * 2) + 1;
+          e2[v] = b;
+          er[v] = r;
+          e1[v] = b + r;
+        });
+        const q = randNonZero(-8, 8);
+        const c2 = randNonZero(-5, 5);
+        const c1 = q * c2;
+        const expr = `${wrapNeg(c1, e1)} : ${wrapNeg(c2, e2)}`;
+        const res = formatMonomial(q, er);
+        tryAdd("÷", expr, res);
+      }
+
+      // Paracadute se per qualche combinazione rara mancassero elementi
+      let extra = 1;
+      while (ops.length < 90) {
+        const res = `${extra}x<sup>4</sup>`;
+        tryAdd("+", `${extra - 1}x<sup>4</sup> + x<sup>4</sup>`, res);
+        extra++;
+      }
+
+      return shuffle(ops, rng).map((item, idx) => ({
+        number: idx + 1,
+        ...item
+      }));
+    }
+
+    // Genera 50 tessere uniche da 15 caselle (3 righe x 5 colonne)
+    function generate50Cards(operations, rng) {
+      const cards = [];
+      const signatures = new Set();
+      let idx = 0;
+
+      while (cards.length < 50) {
+        const subset = shuffle(operations, rng).slice(0, 15);
+        const sig = subset.map(o => o.number).sort((a, b) => a - b).join("-");
+        if (signatures.has(sig)) continue;
+        signatures.add(sig);
+        idx++;
+        cards.push({
+          id: idx,
+          cells: subset.map(o => ({ num: o.number, res: o.res, expr: o.expr }))
+        });
+      }
+      return cards;
+    }
+
+    // Stato applicazione
+    let currentCode = "MON-4829";
+    let operations = [];
+    let cards = [];
+    let drawnNumbers = []; // array in ordine di estrazione
+    let drawnSet = new Set();
+    let showAnswers = false;
+    let singleMarks = new Set();
+
+    function initBoard(code) {
+      currentCode = (code || "MON-4829").trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+      if (!currentCode) currentCode = "MON-4829";
+
+      document.getElementById("boardCodeInput").value = currentCode;
+      document.getElementById("activeCodeBadge").textContent = currentCode;
+      document.getElementById("printCodeBadge").textContent = currentCode;
+
+      const rng = createRNG(currentCode);
+      operations = generate90Operations(rng);
+      cards = generate50Cards(operations, rng);
+      drawnNumbers = [];
+      drawnSet = new Set();
+      singleMarks = new Set();
+
+      document.getElementById("lastDrawLabel").textContent = "Pronto per iniziare";
+      document.getElementById("lastDrawOp").innerHTML = 'Premi "Estrai Operazione"';
+      document.getElementById("lastDrawRes").innerHTML = `Codice attivo: <strong>${currentCode}</strong>`;
+
+      renderBoard();
+      populateCardSelect();
+      renderSingleCard();
+      renderAllCards();
+      updateStats();
+    }
+
+    function loadBoardFromInput() {
+      const val = document.getElementById("boardCodeInput").value;
+      initBoard(val);
+    }
+
+    function generateNewRandomCode() {
+      const num = Math.floor(1000 + Math.random() * 9000);
+      initBoard(`MON-${num}`);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
+      });
+      document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+      document.getElementById(`panel-${tabName}`).classList.add("active");
+    }
+
+    function renderBoard() {
+      const grid = document.getElementById("boardGrid");
+      grid.classList.toggle("show-answers", showAnswers);
+      grid.innerHTML = "";
+      const last = drawnNumbers[drawnNumbers.length - 1];
+
+      operations.forEach(op => {
+        const div = document.createElement("div");
+        div.className = "board-cell";
+        if (drawnSet.has(op.number)) div.classList.add("drawn");
+        if (op.number === last) div.classList.add("current");
+        div.innerHTML = `
+          <div class="cell-num">#${op.number}</div>
+          <div class="cell-op">${op.expr}</div>
+          <div class="cell-res">= ${op.res}</div>
+        `;
+        div.onclick = () => toggleManualDraw(op.number);
+        grid.appendChild(div);
+      });
+
+      const hist = document.getElementById("historyList");
+      hist.innerHTML = drawnNumbers
+        .slice(-15)
+        .reverse()
+        .map(n => {
+          const o = operations[n - 1];
+          return `<span class="history-pill">#${n}: ${o.expr}</span>`;
+        })
+        .join("");
+    }
+
+    function updateStats() {
+      document.getElementById("drawnCount").textContent = drawnNumbers.length;
+      document.getElementById("remainingCount").textContent = 90 - drawnNumbers.length;
+    }
+
+    function drawNext() {
+      const remaining = operations.filter(o => !drawnSet.has(o.number));
+      if (remaining.length === 0) {
+        alert("Tutte le 90 operazioni sono state estratte!");
+        return;
+      }
+      const chosen = remaining[Math.floor(Math.random() * remaining.length)];
+      drawnNumbers.push(chosen.number);
+      drawnSet.add(chosen.number);
+
+      document.getElementById("lastDrawLabel").textContent = `Operazione #${chosen.number} estratta`;
+      document.getElementById("lastDrawOp").innerHTML = chosen.expr;
+      document.getElementById("lastDrawRes").innerHTML = showAnswers
+        ? `Risultato: <strong>${chosen.res}</strong>`
+        : `Clicca "Mostra Risultati" per vedere la soluzione`;
+
+      renderBoard();
+      updateStats();
+    }
+
+    function toggleManualDraw(num) {
+      if (drawnSet.has(num)) {
+        drawnSet.delete(num);
+        drawnNumbers = drawnNumbers.filter(n => n !== num);
+      } else {
+        drawnSet.add(num);
+        drawnNumbers.push(num);
+        const op = operations[num - 1];
+        document.getElementById("lastDrawLabel").textContent = `Operazione #${op.number} estratta`;
+        document.getElementById("lastDrawOp").innerHTML = op.expr;
+        document.getElementById("lastDrawRes").innerHTML = showAnswers
+          ? `Risultato: <strong>${op.res}</strong>`
+          : `Clicca "Mostra Risultati" per vedere la soluzione`;
+      }
+      renderBoard();
+      updateStats();
+    }
+
+    function toggleAnswers() {
+      showAnswers = !showAnswers;
+      document.getElementById("toggleAnsBtn").textContent = showAnswers ? "Nascondi Risultati" : "Mostra Risultati";
+      const last = drawnNumbers[drawnNumbers.length - 1];
+      if (last) {
+        const op = operations[last - 1];
+        document.getElementById("lastDrawRes").innerHTML = showAnswers
+          ? `Risultato: <strong>${op.res}</strong>`
+          : `Clicca "Mostra Risultati" per vedere la soluzione`;
+      }
+      renderBoard();
+    }
+
+    function resetDraws() {
+      if (drawnNumbers.length > 0 && !confirm("Vuoi azzerare tutte le estrazioni?")) return;
+      drawnNumbers = [];
+      drawnSet = new Set();
+      document.getElementById("lastDrawLabel").textContent = "Estrazioni azzerate";
+      document.getElementById("lastDrawOp").innerHTML = 'Premi "Estrai Operazione"';
+      document.getElementById("lastDrawRes").innerHTML = `Codice attivo: <strong>${currentCode}</strong>`;
+      renderBoard();
+      updateStats();
+    }
+
+    // TESSERA SINGOLA
+    function populateCardSelect() {
+      const sel = document.getElementById("singleCardSelect");
+      sel.innerHTML = cards.map(c => `<option value="${c.id}">Tessera #${c.id}</option>`).join("");
+    }
+
+    function renderSingleCard() {
+      const id = Number(document.getElementById("singleCardSelect").value) || 1;
+      const card = cards[id - 1];
+      const container = document.getElementById("singleCardContainer");
+      document.getElementById("singleCardStatus").style.display = "none";
+
+      container.innerHTML = `
+        <div class="card-box">
+          <div class="card-header">
+            <span>TESSERA #${card.id}</span>
+            <span>Codice: ${currentCode}</span>
+          </div>
+          <div class="card-grid">
+            ${card.cells.map(c => `
+              <div class="card-cell ${singleMarks.has(c.num) ? "marked" : ""}" onclick="toggleSingleMark(${c.num})">
+                ${c.res}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleSingleMark(num) {
+      if (singleMarks.has(num)) singleMarks.delete(num);
+      else singleMarks.add(num);
+      renderSingleCard();
+    }
+
+    function clearSingleMarks() {
+      singleMarks.clear();
+      renderSingleCard();
+    }
+
+    function evaluateCard(card) {
+      const rows = [
+        card.cells.slice(0, 5),
+        card.cells.slice(5, 10),
+        card.cells.slice(10, 15)
+      ];
+      let bestRowHits = 0;
+      let totalHits = 0;
+      rows.forEach(r => {
+        const hits = r.filter(c => drawnSet.has(c.num)).length;
+        if (hits > bestRowHits) bestRowHits = hits;
+        totalHits += hits;
+      });
+      let prize = "Nessuna vincita";
+      if (totalHits === 15) prize = "TOMBOLA! 🎉";
+      else if (bestRowHits === 5) prize = "CINQUINA! 🏆";
+      else if (bestRowHits === 4) prize = "QUATERNA!";
+      else if (bestRowHits === 3) prize = "TERNA!";
+      else if (bestRowHits === 2) prize = "AMBO!";
+      return { bestRowHits, totalHits, prize };
+    }
+
+    function checkSingleCardStatus() {
+      const id = Number(document.getElementById("singleCardSelect").value) || 1;
+      const card = cards[id - 1];
+      const res = evaluateCard(card);
+      const box = document.getElementById("singleCardStatus");
+      box.style.display = "block";
+      box.className = "verify-result" + (res.bestRowHits >= 2 ? " win" : "");
+      box.textContent = `Tessera #${card.id}: ${res.prize} (${res.totalHits}/15 estratti, max ${res.bestRowHits} su una riga).`;
+    }
+
+    // VERIFICA TESSERA
+    function verifyCard() {
+      const id = Math.max(1, Math.min(50, Number(document.getElementById("verifyCardInput").value) || 1));
+      document.getElementById("verifyCardInput").value = id;
+      const card = cards[id - 1];
+      const res = evaluateCard(card);
+
+      const box = document.getElementById("verifyResultBox");
+      box.className = "verify-result" + (res.bestRowHits >= 2 ? " win" : "");
+      box.textContent = `Tessera #${card.id} (${currentCode}): ${res.prize} — ${res.totalHits}/15 risultati usciti (massimo ${res.bestRowHits} sulla stessa riga).`;
+
+      document.getElementById("verifyCardContainer").innerHTML = `
+        <div class="card-box">
+          <div class="card-header">
+            <span>TESSERA #${card.id}</span>
+            <span>Verifica: ${currentCode}</span>
+          </div>
+          <div class="card-grid">
+            ${card.cells.map(c => {
+              const hit = drawnSet.has(c.num);
+              return `<div class="card-cell ${hit ? "verified-hit" : "verified-miss"}" title="#${c.num}: ${c.expr}">${c.res}</div>`;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    // TUTTE LE 50 TESSERE
+    function renderAllCards() {
+      const grid = document.getElementById("allCardsGrid");
+      grid.innerHTML = cards.map(card => `
+        <div class="card-box">
+          <div class="card-header">
+            <span>TESSERA #${card.id}</span>
+            <span>${currentCode}</span>
+          </div>
+          <div class="card-grid">
+            ${card.cells.map(c => `<div class="card-cell">${c.res}</div>`).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Avvio iniziale
+    initBoard("MON-4829");
+  </script>
+</body>
+</html>
